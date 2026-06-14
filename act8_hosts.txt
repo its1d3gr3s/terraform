@@ -1,0 +1,2 @@
+[bdd]
+10.0.2.165 ansible_user=admin ansible_ssh_private_key_file=./claveterra.pem ansible_ssh_common_args='-o StrictHostKeyChecking=no'

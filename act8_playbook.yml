@@ -1,0 +1,56 @@
+---
+#  CONFIGURAR LA BASE DE DATOS 
+- name: Configurar Servidor de Base de Datos MariaDB
+  hosts: bdd
+  gather_facts: no  # Desactivado para evitar que pida claves SSH estrictas antes de tiempo
+  tasks:
+    - name: 1. Instalar MariaDB
+      apt:
+        name: mariadb-server
+        state: present
+        update_cache: yes
+
+    - name: 2. Arrancar el servicio de MariaDB
+      service:
+        name: mariadb
+        state: started
+        enabled: yes
+
+    - name: 3. Permitir conexiones desde la red de la VPC
+      lineinfile:
+        path: /etc/mysql/mariadb.conf.d/50-server.cnf
+        regexp: '^bind-address'
+        line: 'bind-address = 0.0.0.0'
+
+    - name: 4. Reiniciar MariaDB para aplicar cambios
+      service:
+        name: mariadb
+        state: restarted
+
+
+#  CONFIGURAR EL SERVIDOR WEB 
+- name: Configurar Servidor Web Apache con PHP y Git Branch Database
+  hosts: localhost
+  connection: local
+  tasks:
+    - name: 1. Instalar Apache, Git y módulos de PHP
+      apt:
+        name:
+          - apache2
+          - git
+          - php
+          - libapache2-mod-php
+          - php-mysql
+        state: present
+
+    - name: 2. Limpiar el index por defecto de Apache
+      file:
+        path: /var/www/html/index.html
+        state: absent
+
+    - name: 3. Clonar la rama 'database' del repositorio de libros
+      git:
+        repo: 'https://github.com/antonimoragues/llibres.git'
+        dest: /var/www/html/
+        version: database
+        force: yes
